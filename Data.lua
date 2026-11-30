@@ -2,9 +2,10 @@
 -- Client build 1.60.1.71139.
 --
 -- zones: UiMap ID -> { min, max, outliers }. An outlier is a sub-area
--- { name, level } with a level far from the range.
--- dungeons: { name, level } with `zone` (a UiMap ID), or with `map`, `x`,
--- and `y`: a position on a continent map, for the game to find the zone.
+-- { name, min, max } with a level far from the range.
+-- dungeons: { name, min, max } with `zone` (a UiMap ID), or with `map`,
+-- `x`, and `y`: a position on a continent map, for the game to find the
+-- zone. Raids are in this list too.
 
 local _, ns = ...
 
@@ -16,7 +17,7 @@ ns.Data = {
     [1416] = { min = 27, max = 39, }, -- Alterac Mountains
     [1417] = { min = 30, max = 40, }, -- Arathi Highlands
     [1418] = { min = 36, max = 45, }, -- Badlands
-    [1419] = { min = 46, max = 55, { "The Dark Portal", 63 }, }, -- Blasted Lands
+    [1419] = { min = 46, max = 55, { "The Dark Portal", 63, 63 }, }, -- Blasted Lands
     [1420] = { min = 5, max = 12, }, -- Tirisfal Glades
     [1421] = { min = 10, max = 20, }, -- Silverpine Forest
     [1422] = { min = 46, max = 57, }, -- Western Plaguelands
@@ -24,25 +25,25 @@ ns.Data = {
     [1424] = { min = 20, max = 31, }, -- Hillsbrad Foothills
     [1425] = { min = 41, max = 49, }, -- The Hinterlands
     [1426] = { min = 4, max = 12, }, -- Dun Morogh
-    [1427] = { min = 43, max = 48, { "The Sea of Cinders", 56 }, }, -- Searing Gorge
+    [1427] = { min = 43, max = 48, { "The Sea of Cinders", 56, 56 }, }, -- Searing Gorge
     [1428] = { min = 50, max = 59, }, -- Burning Steppes
     [1429] = { min = 5, max = 10, }, -- Elwynn Forest
     [1430] = { min = 50, max = 60, }, -- Deadwind Pass
-    [1431] = { min = 19, max = 30, { "The Darkened Bank", 10 }, }, -- Duskwood
+    [1431] = { min = 19, max = 30, { "The Darkened Bank", 10, 10 }, }, -- Duskwood
     [1432] = { min = 10, max = 18, }, -- Loch Modan
     [1433] = { min = 15, max = 25, }, -- Redridge Mountains
-    [1434] = { min = 30, max = 44, { "Jaguero Isle", 50 }, }, -- Stranglethorn Vale
+    [1434] = { min = 30, max = 44, { "Jaguero Isle", 50, 50 }, }, -- Stranglethorn Vale
     [1435] = { min = 36, max = 43, }, -- Swamp of Sorrows
     [1436] = { min = 9, max = 18, }, -- Westfall
     [1437] = { min = 20, max = 30, }, -- Wetlands
     [1438] = { min = 5, max = 11, }, -- Teldrassil
     [1439] = { min = 11, max = 19, }, -- Darkshore
     [1440] = { min = 19, max = 30, }, -- Ashenvale
-    [1441] = { min = 24, max = 30, { "The Shimmering Flats", 35 }, }, -- Thousand Needles
+    [1441] = { min = 24, max = 30, { "The Shimmering Flats", 35, 35 }, }, -- Thousand Needles
     [1442] = { min = 15, max = 25, }, -- Stonetalon Mountains
     [1443] = { min = 30, max = 39, }, -- Desolace
-    [1444] = { min = 41, max = 49, { "Dream Bough", 60 }, { "Oneiros", 60 }, }, -- Feralas
-    [1445] = { min = 36, max = 43, { "Alcaz Island", 61 }, }, -- Dustwallow Marsh
+    [1444] = { min = 41, max = 49, { "Dream Bough", 60, 60 }, { "Oneiros", 60, 60 }, }, -- Feralas
+    [1445] = { min = 36, max = 43, { "Alcaz Island", 61, 61 }, }, -- Dustwallow Marsh
     [1446] = { min = 40, max = 50, }, -- Tanaris
     [1447] = { min = 42, max = 55, }, -- Azshara
     [1448] = { min = 47, max = 54, }, -- Felwood
@@ -50,38 +51,44 @@ ns.Data = {
     [1450] = { min = 15, max = 15, }, -- Moonglade
     [1451] = { min = 55, max = 59, }, -- Silithus
     [1452] = { min = 55, max = 60, }, -- Winterspring
+    [2482] = { min = 55, max = 60, }, -- Mount Hyjal
     [2521] = { min = 3, max = 12, }, -- Zephras Isle
     [2548] = { min = 36, max = 44, }, -- Riverglades
   },
   dungeons = {
-    { "Ragefire Chasm", 13, map = 1414, x = 0.5840, y = 0.4477 },
-    { "Ruins of Lordaeron", 15, zone = 1420 },
-    { "Deadmines", 16, map = 1415, x = 0.4068, y = 0.7958 },
-    { "Wailing Caverns", 17, map = 1414, x = 0.5238, y = 0.5524 },
-    { "Shadowfang Keep", 18, zone = 1421 },
-    { "Blackfathom Deeps", 22, zone = 1440 },
-    { "Stormwind Stockade", 23, map = 1415, x = 0.4305, y = 0.6916 },
-    { "Razorfen Kraul", 24, zone = 1413 },
-    { "Gnomeregan", 25, zone = 1426 },
-    { "Excavation Site: Wetlands", 26, zone = 1437 },
-    { "Scarlet Monastery", 30, map = 1415, x = 0.4776, y = 0.1949 },
-    { "Razorfen Downs", 34, zone = 1413 },
-    { "Uldaman", 35, zone = 1418 },
-    { "Krol'dok Stronghold", 40, zone = 2548 },
-    { "Maraudon", 42, map = 1414, x = 0.3843, y = 0.5801 },
-    { "Zul'Farrak", 42, zone = 1446 },
-    { "Sunken Temple", 45, map = 1415, x = 0.5681, y = 0.7516 },
-    { "Alcaz Prison", 48, zone = 1445 },
-    { "Blackrock Depths", 48, map = 1415, x = 0.4809, y = 0.6241 },
-    { "Blackrock Spire", 53, map = 1415, x = 0.4896, y = 0.6387 },
-    { "Dire Maul", 54, zone = 1444 },
-    { "Blackmaw Hold", 55, zone = 1447 },
-    { "Stratholme", 55, zone = 1423 },
-    { "Scholomance", 57, map = 1415, x = 0.5271, y = 0.2639 },
-    { "Blackwing Lair", 60, map = 1415, x = 0.4892, y = 0.6447 },
-    { "Molten Core", 60, map = 1415, x = 0.4840, y = 0.6382 },
-    { "Onyxia's Lair", 60, map = 1414, x = 0.5657, y = 0.7155 },
-    { "The Shaper's Terrace", 60, zone = 1449 },
-    { "Zul'Gurub", 60, zone = 1434 },
+    { "Ragefire Chasm", 13, 18, map = 1414, x = 0.5840, y = 0.4477 },
+    { "Ruins of Lordaeron", 15, 22, zone = 1420 },
+    { "Wailing Caverns", 15, 24, map = 1414, x = 0.5238, y = 0.5524 },
+    { "Deadmines", 17, 26, map = 1415, x = 0.4068, y = 0.7958 },
+    { "Shadowfang Keep", 20, 30, zone = 1421 },
+    { "Blackfathom Deeps", 24, 32, zone = 1440 },
+    { "Stormwind Stockade", 24, 32, map = 1415, x = 0.4305, y = 0.6916 },
+    { "Excavation Site: Wetlands", 26, 33, zone = 1437 },
+    { "Razorfen Kraul", 29, 38, zone = 1413 },
+    { "Gnomeregan", 29, 49, zone = 1426 },
+    { "Scarlet Monastery", 30, 46, map = 1415, x = 0.4776, y = 0.1949 },
+    { "Razorfen Downs", 37, 46, zone = 1413 },
+    { "Krol'dok Stronghold", 40, 47, zone = 2548 },
+    { "Uldaman", 41, 51, zone = 1418 },
+    { "Zul'Farrak", 44, 54, zone = 1446 },
+    { "Maraudon", 46, 55, map = 1414, x = 0.3843, y = 0.5801 },
+    { "Alcaz Prison", 48, 55, zone = 1445 },
+    { "Sunken Temple", 50, 60, map = 1415, x = 0.5681, y = 0.7516 },
+    { "Blackrock Depths", 52, 60, map = 1415, x = 0.4809, y = 0.6241 },
+    { "Dire Maul", 54, 60, zone = 1444 },
+    { "Blackmaw Hold", 55, 60, zone = 1447 },
+    { "Blackrock Spire", 55, 60, map = 1415, x = 0.4896, y = 0.6387 },
+    { "Scholomance", 58, 60, map = 1415, x = 0.5271, y = 0.2639 },
+    { "Stratholme", 58, 60, zone = 1423 },
+    { "The Shaper's Terrace", 58, 60, zone = 1449 },
+    { "Ahn'Qiraj Temple", 60, 60, map = 1414, x = 0.4223, y = 0.8524 },
+    { "Blackwing Lair", 60, 60, map = 1415, x = 0.4892, y = 0.6447 },
+    { "Demon Fall Canyon", 60, 60, zone = 1440 },
+    { "Molten Core", 60, 60, map = 1415, x = 0.4840, y = 0.6382 },
+    { "Onyxia's Lair", 60, 60, map = 1414, x = 0.5657, y = 0.7155 },
+    { "Ruins of Ahn'Qiraj", 60, 60, zone = 1451 },
+    { "The Crystal Vale", 60, 60, zone = 1451 },
+    { "The Tainted Scar", 60, 60, zone = 1419 },
+    { "Zul'Gurub", 60, 60, zone = 1434 },
   },
 }

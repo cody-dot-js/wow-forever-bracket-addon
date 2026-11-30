@@ -24,7 +24,7 @@ Do not change other add-ons, the `WTF` folder, or game files.
 
 Read [README.md](README.md) first: **Where the levels come from**, **Files**, and **Design rules**.
 
-- Put logic in `Core.lua` as a pure function, and add its cases to `tests/core_test.lua`. `Bracket.lua` only reads the game API and owns the line of text.
+- Put logic in `Core.lua` as a pure function, and add its cases to `tests/core_test.lua`. `Bracket.lua` only reads the game API and owns the two lines of text.
 - A change that a player sees gets a check in `tests/addon_test.lua`, through the fake game API. If the add-on calls a new game API, add it to `tests/fake_game.lua`.
 - `Data.lua` is generated. Do not edit it. Change `tools/build_data.py`, run it, and run the tests.
 - Do not put a level or a zone of a dungeon in the code from memory. It comes from the client tables. If the tables do not have it, the tool prints the dungeon as left out.

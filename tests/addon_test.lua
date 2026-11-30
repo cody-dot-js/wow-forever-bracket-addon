@@ -1,5 +1,6 @@
 -- Runs the full add-on, with the real data, on a fake game API and checks
--- what a player sees: the line on the world map.
+-- what a player sees: the line on a zone map, and the line below the game's
+-- zone name on a continent map.
 
 local H = dofile("tests/helpers.lua")
 local Fake = dofile("tests/fake_game.lua")
@@ -8,13 +9,14 @@ local eq = H.eq
 local AZEROTH, KALIMDOR, EASTERN_KINGDOMS = 947, 1414, 1415
 local TIRISFAL, WESTFALL, STORMWIND, IRONFORGE = 1420, 1436, 1453, 1455
 
-local TIRISFAL_LINE = "Tirisfal Glades |cffffff005-12|r, Scarlet Monastery |cffff202030|r"
+local TIRISFAL_HOVER = "|cffffff005-12|r, Ruins of Lordaeron |cffff202015-22|r, Scarlet Monastery |cffff202030-46|r"
+local TIRISFAL_LINE = "Tirisfal Glades " .. TIRISFAL_HOVER
 
 --- Runs one case in a fresh game, with the map of a part of the Eastern
 --- Kingdoms: Tirisfal Glades in the north, Stormwind City and Westfall in
 --- the south. `beforeLogin` runs after the add-on files load.
-local function Case(name, body, beforeLogin)
-  Fake.Install()
+local function Case(name, body, beforeLogin, noAreaName)
+  Fake.Install(noAreaName)
   Fake.level = 10
   Fake.names = {
     [TIRISFAL] = "Tirisfal Glades", [WESTFALL] = "Westfall",
@@ -38,55 +40,73 @@ local function Case(name, body, beforeLogin)
   if not ok then error(name .. ": " .. message, 0) end
 end
 
-Case("a zone map shows the range and the dungeon that is much higher", function()
+Case("a zone map shows the range and the dungeons that are higher", function()
   Fake.Open(TIRISFAL)
-  eq(Fake.Text(), TIRISFAL_LINE, "line")
+  eq(Fake.Zone(), TIRISFAL_LINE, "line")
+  Fake.Cursor(0.5, 0.5)
+  eq(Fake.Hover(), "", "hover line on a zone map")
 end)
 
-Case("a dungeon near the range of its zone is not on the line", function()
-  Fake.Open(WESTFALL) -- Deadmines is 16
-  eq(Fake.Text(), "Westfall |cffffff009-18|r", "line")
+Case("a dungeon that starts in the range of its zone is not on the line", function()
+  Fake.Open(WESTFALL) -- Deadmines is 17-26
+  eq(Fake.Zone(), "Westfall |cffffff009-18|r", "line")
 end)
 
 Case("a city shows only its dungeon", function()
   Fake.level = 30
   Fake.Open(STORMWIND)
-  eq(Fake.Text(), "Stormwind City, Stormwind Stockade |cff40c04023|r", "line")
+  eq(Fake.Zone(), "Stormwind City, Stormwind Stockade |cffffff0024-32|r", "line")
 end)
 
-Case("a continent map shows the zone below the cursor", function()
+Case("a continent map shows the zone at the cursor, below the game's zone name", function()
   Fake.Open(EASTERN_KINGDOMS)
-  eq(Fake.Text(), "", "line with the cursor off the map")
+  eq(Fake.Hover(), "", "hover line with the cursor off the map")
   Fake.Cursor(0.45, 0.20)
-  eq(Fake.Text(), TIRISFAL_LINE, "line on Tirisfal Glades")
+  eq(Fake.Hover(), TIRISFAL_HOVER, "hover line on Tirisfal Glades")
+  eq(Fake.Zone(), "", "bottom line on a continent map")
+  eq(Fake.HoverLine().relativeTo, Fake.areaName, "the hover line is attached to")
+  eq(Fake.HoverLine().relativePoint, "BOTTOM", "at its")
   Fake.Cursor(0.40, 0.80)
-  eq(Fake.Text(), "Westfall |cffffff009-18|r", "line on Westfall")
+  eq(Fake.Hover(), "|cffffff009-18|r", "hover line on Westfall")
+  Fake.Cursor(0.43, 0.69)
+  eq(Fake.Hover(), "Stormwind Stockade |cffff202024-32|r", "hover line on Stormwind City")
   Fake.Cursor(0.90, 0.90)
-  eq(Fake.Text(), "", "line on the sea")
+  eq(Fake.Hover(), "", "hover line on the sea")
   Fake.Cursor(0.45, 0.20)
   Fake.Cursor()
-  eq(Fake.Text(), "", "line after the cursor left the map")
+  eq(Fake.Hover(), "", "hover line after the cursor left the map")
 end)
+
+Case("a client with no area name in the expected place has the hover line at the top", function()
+  Fake.Open(EASTERN_KINGDOMS)
+  Fake.Cursor(0.45, 0.20)
+  eq(Fake.Hover(), TIRISFAL_HOVER, "hover line")
+  eq(Fake.HoverLine().relativeTo.kind, "Frame", "the hover line is attached to a")
+  eq(Fake.HoverLine().relativePoint, "TOP", "at its")
+end, nil, true)
 
 Case("a zone with no levels and no dungeon shows no line", function()
   Fake.Open(EASTERN_KINGDOMS)
   Fake.Cursor(0.47, 0.51)
-  eq(Fake.Text(), "", "line on Ironforge")
+  eq(Fake.Hover(), "", "hover line on Ironforge")
   Fake.Open(IRONFORGE)
-  eq(Fake.Text(), "", "line on the map of Ironforge")
+  eq(Fake.Zone() .. Fake.Hover(), "", "lines on the map of Ironforge")
   Fake.Open(AZEROTH)
   Fake.Cursor(0.80, 0.50)
-  eq(Fake.Text(), "", "line on a continent of the world map")
+  eq(Fake.Zone() .. Fake.Hover(), "", "lines on a continent of the world map")
 end)
 
-Case("the line goes away when the map changes to one with no line", function()
+Case("a line goes away when the map changes", function()
   Fake.Open(TIRISFAL)
   Fake.Open(EASTERN_KINGDOMS)
-  eq(Fake.Text(), "", "line on the continent")
+  eq(Fake.Zone(), "", "bottom line on the continent")
+  Fake.Cursor(0.45, 0.20)
   Fake.Open(TIRISFAL)
+  eq(Fake.Hover(), "", "hover line on the zone map")
   Fake.Close()
+  Fake.Cursor()
   Fake.Open(EASTERN_KINGDOMS)
-  eq(Fake.Text(), "", "line on the continent after the map opened again")
+  eq(Fake.Zone(), "", "bottom line on the continent after the map opened again")
 end)
 
 Case("the colours follow the player level when the map opens again", function()
@@ -94,7 +114,7 @@ Case("the colours follow the player level when the map opens again", function()
   Fake.Close()
   Fake.level = 28
   Fake.Open(TIRISFAL)
-  eq(Fake.Text(), "Tirisfal Glades |cff8080805-12|r, Scarlet Monastery |cffffff0030|r", "line at level 28")
+  eq(Fake.Zone(), "Tirisfal Glades |cff8080805-12|r, Ruins of Lordaeron |cff40c04015-22|r, Scarlet Monastery |cffffff0030-46|r", "line at level 28")
 end)
 
 Case("the add-on does no work that it does not need", function()
@@ -118,13 +138,13 @@ end)
 
 Case("results from the game with a wrong shape give no line and no error", function()
   Fake.Open(TIRISFAL)
-  eq(Fake.Text(), "", "line on a zone map")
+  eq(Fake.Zone(), "", "line on a zone map")
   Fake.Open(EASTERN_KINGDOMS)
   Fake.Cursor(0.45, 0.20)
-  eq(Fake.Text(), "", "line on a continent map")
+  eq(Fake.Hover(), "", "hover line on a continent map")
 end, function() Fake.badInfo = true end)
 
 Case("a map with no ID gives no line and no error", function()
   Fake.Open(nil)
-  eq(Fake.Text(), "", "line")
+  eq(Fake.Zone() .. Fake.Hover(), "", "lines")
 end)

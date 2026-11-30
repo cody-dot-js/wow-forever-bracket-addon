@@ -5,15 +5,13 @@
 -- them without the game. Bracket.lua holds all effects.
 --
 -- A zone is { min, max, outliers }: `min` and `max` are the level range, and
--- each outlier is { name, level }. A zone with no range, such as a city, has
--- only outliers.
+-- each outlier is { name, min, max }. A zone with no range, such as a city,
+-- has only outliers.
 
 local _, ns = ...
 
 local Core = {}
 ns.Core = Core
-
-Core.GAP = 5 -- a dungeon this many levels outside the range of its zone is an outlier
 
 local GREY, GREEN, YELLOW, ORANGE, RED = "808080", "40c040", "ffff00", "ff8040", "ff2020"
 
@@ -28,7 +26,8 @@ function Core.Colour(level, min, max)
   return GREY
 end
 
---- Puts each dungeon in its zone, and keeps it there if it is an outlier.
+--- Puts each dungeon in its zone, and keeps it there if it is an outlier:
+--- its full level range is above or below the range of the zone.
 --- `zoneAt(map, x, y)` gives the zone at a position on a continent map, or
 --- nil. Returns a new table of zones; `data` does not change.
 function Core.Place(data, zoneAt)
@@ -42,8 +41,7 @@ function Core.Place(data, zoneAt)
     local id = dungeon.zone or zoneAt(dungeon.map, dungeon.x, dungeon.y)
     if id then
       local zone = zones[id] or {}
-      local level = dungeon[2]
-      if not zone.min or level >= zone.max + Core.GAP or level <= zone.min - Core.GAP then
+      if not zone.min or dungeon[2] > zone.max or dungeon[3] < zone.min then
         zone[#zone + 1] = dungeon
         zones[id] = zone
       end
@@ -58,20 +56,22 @@ function Core.Place(data, zoneAt)
   return zones
 end
 
-local function Coloured(text, playerLevel, min, max)
+local function Range(playerLevel, min, max)
+  local text = min == max and tostring(min) or min .. "-" .. max
   return "|cff" .. Core.Colour(playerLevel, min, max) .. text .. "|r"
 end
 
 --- The line for a zone: its name, its level range, and its outliers. Each
---- level has the colour of its difficulty for `playerLevel`.
+--- range has the colour of its difficulty for `playerLevel`. With no `name`,
+--- the line starts with the range.
 function Core.Line(name, zone, playerLevel)
   local parts = { name }
   if zone.min then
-    local range = zone.min == zone.max and tostring(zone.min) or zone.min .. "-" .. zone.max
-    parts[1] = name .. " " .. Coloured(range, playerLevel, zone.min, zone.max)
+    local range = Range(playerLevel, zone.min, zone.max)
+    parts[1] = name and name .. " " .. range or range
   end
   for _, outlier in ipairs(zone) do
-    parts[#parts + 1] = outlier[1] .. " " .. Coloured(outlier[2], playerLevel, outlier[2], outlier[2])
+    parts[#parts + 1] = outlier[1] .. " " .. Range(playerLevel, outlier[2], outlier[3])
   end
   return table.concat(parts, ", ")
 end

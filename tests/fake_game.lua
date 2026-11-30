@@ -1,7 +1,8 @@
 -- A small fake of the WoW API, enough to run the add-on outside the game.
 -- It is the edge of the test. A test sets what the game would report (the map
 -- shown, the cursor, the zone at a map position, the player level) and reads
--- what a player would see: the text of the line on the map.
+-- what a player would see: the text of the two lines on the map, and what
+-- each line is attached to.
 --
 -- Strict globals are on while the add-on runs: a read or a write of a global
 -- that the fake does not define is an error. A frame method that the fake
@@ -20,13 +21,17 @@ function methods:SetText(text)
   self.text = text
   Fake.textChanges = Fake.textChanges + 1
 end
+function methods:GetText() return self.text end
 function methods:CreateFontString()
   local widget = Fake.New("FontString", self)
-  Fake.label = widget
+  Fake.lines[#Fake.lines + 1] = widget
   return widget
 end
+function methods:SetPoint(point, relativeTo, relativePoint)
+  self.point, self.relativeTo, self.relativePoint = point, relativeTo, relativePoint
+end
 -- Layout and style calls have no result that a test reads.
-for _, name in ipairs({ "SetAllPoints", "SetFrameLevel", "SetPoint", "SetFont" }) do
+for _, name in ipairs({ "SetAllPoints", "SetFrameLevel", "SetFont" }) do
   methods[name] = function() end
 end
 
@@ -38,10 +43,11 @@ function Fake.New(kind, parent)
   end })
 end
 
---- Installs the fake API as globals.
-function Fake.Install()
+--- Installs the fake API as globals. With `noAreaName`, the client does not
+--- have the game's area name where the add-on looks for it.
+function Fake.Install(noAreaName)
   Fake.widgets = {}
-  Fake.label = nil
+  Fake.lines = {}        -- the font strings of the add-on, in the order made
   Fake.textChanges = 0   -- calls of SetText
   Fake.hitTests = 0      -- calls of C_Map.GetMapInfoAtPosition
   Fake.open = false      -- the world map is open
@@ -57,8 +63,16 @@ function Fake.Install()
   function container:GetNormalizedCursorPosition() return Fake.cursor[1], Fake.cursor[2] end
   Fake.container = container
 
+  -- The game's label for the area at the cursor: a part of a data provider.
+  Fake.areaName = Fake.New("FontString")
+  local providers = { [{}] = true, [{ Label = { Name = Fake.areaName } }] = true }
+
   local globals = {
-    WorldMapFrame = { ScrollContainer = container, GetMapID = function() return Fake.mapID end },
+    WorldMapFrame = {
+      ScrollContainer = container,
+      dataProviders = not noAreaName and providers or nil,
+      GetMapID = function() return Fake.mapID end,
+    },
     CreateFrame = function(kind, _, parent) return Fake.New(kind, parent) end,
     UnitLevel = function(unit)
       assert(unit == "player")
@@ -134,9 +148,18 @@ function Fake.Cursor(x, y)
   Fake.Frame()
 end
 
---- The text of the line on the map.
-function Fake.Text()
-  return Fake.label.text or ""
+local function Line(point)
+  for _, line in ipairs(Fake.lines) do
+    if line.point == point then return line end
+  end
+  error("no line at " .. point)
 end
+
+--- The line for the zone at the cursor, and its text.
+function Fake.HoverLine() return Line("TOP") end
+function Fake.Hover() return Fake.HoverLine().text or "" end
+
+--- The text of the line at the bottom of a zone map.
+function Fake.Zone() return Line("BOTTOM").text or "" end
 
 return Fake

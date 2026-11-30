@@ -2,7 +2,7 @@
 ## Title: Bracket
 ## Notes: Shows the level range of a zone on the world map, and the dungeons and areas there that are much higher or lower. The colour shows the difficulty for your level.
 ## Author: Cody
-## Version: 0.1.0
+## Version: 0.2.0
 
 Core.lua
 Data.lua
