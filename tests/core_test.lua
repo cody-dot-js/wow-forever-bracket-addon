@@ -59,6 +59,27 @@ eq(Core.Line("Tirisfal Glades", { min = 5, max = 12, { "Scarlet Monastery", 30, 
 eq(Core.Line("Moonglade", { min = 15, max = 15 }, 60), "Moonglade |cff80808015|r", "a range of one level")
 eq(Core.Line("Stormwind City", { { "Stormwind Stockade", 24, 32 } }, 24),
   "Stormwind City, Stormwind Stockade |cffffff0024-32|r", "a city")
+-- With a width, the line breaks after a comma.
+local wide = { min = 55, max = 59, { "Ahn'Qiraj Temple", 60, 60 }, { "Ruins of Ahn'Qiraj", 60, 60 }, { "The Crystal Vale", 60, 60 } }
+eq(Core.Line("Silithus", wide, 60, 42),
+  "Silithus |cffffff0055-59|r, Ahn'Qiraj Temple |cffffff0060|r,\nRuins of Ahn'Qiraj |cffffff0060|r, The Crystal Vale |cffffff0060|r",
+  "rows of 35 and 42 characters at width 42")
+eq(Core.Line("Silithus", wide, 60, 41),
+  "Silithus |cffffff0055-59|r, Ahn'Qiraj Temple |cffffff0060|r,\nRuins of Ahn'Qiraj |cffffff0060|r,\nThe Crystal Vale |cffffff0060|r",
+  "a row of 42 characters does not fit at width 41")
+eq(Core.Line("Silithus", wide, 60, 5),
+  "Silithus |cffffff0055-59|r,\nAhn'Qiraj Temple |cffffff0060|r,\nRuins of Ahn'Qiraj |cffffff0060|r,\nThe Crystal Vale |cffffff0060|r",
+  "a part that is longer than the width gets a row of its own")
+eq(Core.Line("Moonglade", { min = 15, max = 15 }, 60, 5), "Moonglade |cff80808015|r", "one part does not break")
+
+-- AreaText: the levels of sub-areas, by area ID.
+local levels = { [1] = 48, [2] = 52, [3] = 48 }
+eq(Core.AreaText(levels, { 1 }, 48), "|cffffff0048|r", "one sub-area")
+eq(Core.AreaText(levels, { 2, 1, 9 }, 40), "|cffff202048-52|r", "the range of the sub-areas that have a level")
+eq(Core.AreaText(levels, { 1, 3 }, 60), "|cff80808048|r", "two sub-areas with the same level")
+eq(Core.AreaText(levels, { 9 }, 48), nil, "no sub-area with a level")
+eq(Core.AreaText(levels, {}, 48), nil, "no sub-area")
+
 -- With no name: for the line below the game's name of the zone.
 eq(Core.Line(nil, { min = 5, max = 12, { "Scarlet Monastery", 30, 46 } }, 10),
   "|cffffff005-12|r, Scarlet Monastery |cffff202030-46|r", "no name")

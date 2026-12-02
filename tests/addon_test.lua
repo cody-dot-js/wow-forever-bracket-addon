@@ -10,7 +10,9 @@ local AZEROTH, KALIMDOR, EASTERN_KINGDOMS = 947, 1414, 1415
 local TIRISFAL, WESTFALL, STORMWIND, IRONFORGE = 1420, 1436, 1453, 1455
 
 local TIRISFAL_HOVER = "|cffffff005-12|r, Ruins of Lordaeron |cffff202015-22|r, Scarlet Monastery |cffff202030-46|r"
-local TIRISFAL_LINE = "Tirisfal Glades " .. TIRISFAL_HOVER
+-- The line at the bottom breaks after a comma, to stay narrow.
+local TIRISFAL_LINE = "Tirisfal Glades |cffffff005-12|r,\nRuins of Lordaeron |cffff202015-22|r,\nScarlet Monastery |cffff202030-46|r"
+local BRILL, HIGH_AREA = 159, 160 -- sub-areas of Tirisfal Glades: levels 5 and 12
 
 --- Runs one case in a fresh game, with the map of a part of the Eastern
 --- Kingdoms: Tirisfal Glades in the north, Stormwind City and Westfall in
@@ -44,7 +46,36 @@ Case("a zone map shows the range and the dungeons that are higher", function()
   Fake.Open(TIRISFAL)
   eq(Fake.Zone(), TIRISFAL_LINE, "line")
   Fake.Cursor(0.5, 0.5)
-  eq(Fake.Hover(), "", "hover line on a zone map")
+  eq(Fake.Hover(), "", "hover line on a zone map, on no sub-area")
+end)
+
+Case("a zone map shows the level of the discovered sub-area at the cursor", function()
+  Fake.areas = {
+    { TIRISFAL, 0.55, 0.45, 0.65, 0.55, { BRILL } },
+    { TIRISFAL, 0.25, 0.60, 0.35, 0.70, { 999999, HIGH_AREA } }, -- the first ID has no level
+  }
+  Fake.Open(TIRISFAL)
+  Fake.Cursor(0.60, 0.50)
+  eq(Fake.Hover(), "|cff40c0405|r", "hover line on Brill")
+  eq(Fake.Zone(), TIRISFAL_LINE, "the bottom line stays")
+  eq(Fake.HoverLine().relativeTo, Fake.areaName, "the hover line is attached to")
+  Fake.Cursor(0.30, 0.65)
+  eq(Fake.Hover(), "|cffffff0012|r", "hover line on the level 12 sub-area")
+  Fake.Cursor(0.90, 0.90)
+  eq(Fake.Hover(), "", "hover line on a place that is not discovered")
+  Fake.Cursor(0.60, 0.50)
+  Fake.Cursor()
+  eq(Fake.Hover(), "", "hover line after the cursor left the map")
+  Fake.Cursor(0.60, 0.50)
+  Fake.Open(EASTERN_KINGDOMS)
+  eq(Fake.Hover(), "", "hover line after the map changed to the continent")
+end)
+
+Case("another add-on can ask for the level text of sub-areas", function()
+  eq(Bracket.AreaText({ BRILL }), "|cff40c0405|r", "one sub-area")
+  eq(Bracket.AreaText({ HIGH_AREA, BRILL }), "|cffffff005-12|r", "two sub-areas give a range")
+  eq(Bracket.AreaText({ 999999 }), nil, "a sub-area with no level")
+  eq(Bracket.AreaText(nil), nil, "an argument with a wrong shape")
 end)
 
 Case("a dungeon that starts in the range of its zone is not on the line", function()
@@ -114,7 +145,7 @@ Case("the colours follow the player level when the map opens again", function()
   Fake.Close()
   Fake.level = 28
   Fake.Open(TIRISFAL)
-  eq(Fake.Zone(), "Tirisfal Glades |cff8080805-12|r, Ruins of Lordaeron |cff40c04015-22|r, Scarlet Monastery |cffffff0030-46|r", "line at level 28")
+  eq(Fake.Zone(), "Tirisfal Glades |cff8080805-12|r,\nRuins of Lordaeron |cff40c04015-22|r,\nScarlet Monastery |cffffff0030-46|r", "line at level 28")
 end)
 
 Case("the add-on does no work that it does not need", function()
@@ -122,7 +153,10 @@ Case("the add-on does no work that it does not need", function()
   Fake.Open(TIRISFAL)
   local hitTests, textChanges = Fake.hitTests, Fake.textChanges
   for _ = 1, 10 do Fake.Frame() end
+  eq(Fake.areaTests, 0, "sub-area lookups with the cursor off the map")
   Fake.Cursor(0.5, 0.5)
+  for _ = 1, 10 do Fake.Frame() end
+  eq(Fake.areaTests, 1, "sub-area lookups while the cursor does not move")
   eq(Fake.hitTests, hitTests, "map lookups on a zone map")
   eq(Fake.textChanges, textChanges, "text changes while the line stays the same")
   Fake.Open(EASTERN_KINGDOMS)
@@ -130,6 +164,10 @@ Case("the add-on does no work that it does not need", function()
   textChanges = Fake.textChanges
   Fake.Cursor(0.46, 0.21)
   eq(Fake.textChanges, textChanges, "text changes while the cursor stays in a zone")
+  hitTests = Fake.hitTests
+  for _ = 1, 10 do Fake.Frame() end
+  eq(Fake.hitTests, hitTests, "map lookups while the cursor does not move")
+  eq(Fake.areaTests, 1, "sub-area lookups on a continent map")
   -- The frame is a child of the map, so the game stops it with the map.
   for _, widget in ipairs(Fake.widgets) do
     if widget.scripts.OnUpdate then eq(widget.parent, Fake.container, "parent of the frame") end
@@ -139,6 +177,8 @@ end)
 Case("results from the game with a wrong shape give no line and no error", function()
   Fake.Open(TIRISFAL)
   eq(Fake.Zone(), "", "line on a zone map")
+  Fake.Cursor(0.60, 0.50)
+  eq(Fake.Hover(), "", "hover line on a zone map")
   Fake.Open(EASTERN_KINGDOMS)
   Fake.Cursor(0.45, 0.20)
   eq(Fake.Hover(), "", "hover line on a continent map")

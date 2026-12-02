@@ -56,22 +56,57 @@ function Core.Place(data, zoneAt)
   return zones
 end
 
-local function Range(playerLevel, min, max)
-  local text = min == max and tostring(min) or min .. "-" .. max
-  return "|cff" .. Core.Colour(playerLevel, min, max) .. text .. "|r"
+local function Levels(min, max)
+  return min == max and tostring(min) or min .. "-" .. max
+end
+
+--- The text of the levels `min` to `max`, with the colour of their
+--- difficulty for `playerLevel`.
+function Core.Range(playerLevel, min, max)
+  return "|cff" .. Core.Colour(playerLevel, min, max) .. Levels(min, max) .. "|r"
+end
+
+--- The coloured level range of the sub-areas `ids`, or nil if `levels`
+--- (area ID -> level) has none of them.
+function Core.AreaText(levels, ids, playerLevel)
+  local min, max
+  for _, id in ipairs(ids) do
+    local level = levels[id]
+    if level then
+      min, max = math.min(min or level, level), math.max(max or level, level)
+    end
+  end
+  return min and Core.Range(playerLevel, min, max)
 end
 
 --- The line for a zone: its name, its level range, and its outliers. Each
 --- range has the colour of its difficulty for `playerLevel`. With no `name`,
---- the line starts with the range.
-function Core.Line(name, zone, playerLevel)
-  local parts = { name }
+--- the line starts with the range. With `width`, the text breaks after a
+--- comma, so that no row has more than `width` characters. A part that is
+--- longer than `width` gets a row of its own.
+function Core.Line(name, zone, playerLevel, width)
+  -- Each part is the text a player reads, then the same text with colours.
+  local plain, parts = { name }, { name }
   if zone.min then
-    local range = Range(playerLevel, zone.min, zone.max)
-    parts[1] = name and name .. " " .. range or range
+    local prefix = name and name .. " " or ""
+    plain[1] = prefix .. Levels(zone.min, zone.max)
+    parts[1] = prefix .. Core.Range(playerLevel, zone.min, zone.max)
   end
   for _, outlier in ipairs(zone) do
-    parts[#parts + 1] = outlier[1] .. " " .. Range(playerLevel, outlier[2], outlier[3])
+    plain[#plain + 1] = outlier[1] .. " " .. Levels(outlier[2], outlier[3])
+    parts[#parts + 1] = outlier[1] .. " " .. Core.Range(playerLevel, outlier[2], outlier[3])
   end
-  return table.concat(parts, ", ")
+  local text, row = "", 0
+  for i, part in ipairs(parts) do
+    local length = #plain[i]
+    if i == 1 then
+      row = length
+    elseif width and row + 2 + length > width then
+      text, row = text .. ",\n", length
+    else
+      text, row = text .. ", ", row + 2 + length
+    end
+    text = text .. part
+  end
+  return text
 end

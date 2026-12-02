@@ -31,7 +31,7 @@ function methods:SetPoint(point, relativeTo, relativePoint)
   self.point, self.relativeTo, self.relativePoint = point, relativeTo, relativePoint
 end
 -- Layout and style calls have no result that a test reads.
-for _, name in ipairs({ "SetAllPoints", "SetFrameLevel", "SetFont" }) do
+for _, name in ipairs({ "SetAllPoints", "SetFrameLevel", "SetFont", "SetJustifyH" }) do
   methods[name] = function() end
 end
 
@@ -57,6 +57,8 @@ function Fake.Install(noAreaName)
   Fake.names = {}        -- map ID -> name
   Fake.regions = {}      -- { map, x0, y0, x1, y1, id }: the zone at a map position
   Fake.badInfo = false   -- the game gives results with a wrong shape
+  Fake.areas = {}        -- { map, x0, y0, x1, y1, ids }: the discovered sub-areas at a map position
+  Fake.areaTests = 0     -- calls of C_MapExplorationInfo.GetExploredAreaIDsAtPosition
 
   local container = Fake.New("Frame")
   function container:IsMouseOver() return Fake.cursor ~= nil end
@@ -78,6 +80,19 @@ function Fake.Install(noAreaName)
       assert(unit == "player")
       return Fake.level
     end,
+    CreateVector2D = function(x, y) return { x = x, y = y } end,
+    C_MapExplorationInfo = {
+      GetExploredAreaIDsAtPosition = function(map, position)
+        Fake.areaTests = Fake.areaTests + 1
+        if Fake.badInfo then return "?" end
+        for _, r in ipairs(Fake.areas) do
+          if r[1] == map and position.x >= r[2] and position.y >= r[3] and position.x <= r[4] and position.y <= r[5] then
+            return r[6]
+          end
+        end
+        return nil
+      end,
+    },
     C_Map = {
       GetMapInfo = function(id)
         if Fake.badInfo then return "?" end
@@ -100,13 +115,18 @@ function Fake.Install(noAreaName)
   end
   setmetatable(_G, {
     __index = function(_, key) error("read of an undefined global: " .. tostring(key), 2) end,
-    __newindex = function(_, key) error("write of an unexpected global: " .. tostring(key), 2) end,
+    -- `Bracket` is the one global of the add-on.
+    __newindex = function(_, key, value)
+      if key ~= "Bracket" then error("write of an unexpected global: " .. tostring(key), 2) end
+      rawset(_G, key, value)
+    end,
   })
 end
 
 --- Removes the strict mode, for the next test.
 function Fake.Uninstall()
   setmetatable(_G, nil)
+  Bracket = nil
 end
 
 --- Sends a game event to each frame that registered it.

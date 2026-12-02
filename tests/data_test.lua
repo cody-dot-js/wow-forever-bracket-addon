@@ -31,6 +31,14 @@ for id, zone in pairs(Data.zones) do
 end
 assert(zoneCount >= 40, "zones: " .. zoneCount)
 
+local areaCount = 0
+for id, level in pairs(Data.areas) do
+  areaCount = areaCount + 1
+  Entry({ "area " .. tostring(id), level, level }, "level")
+  assert(type(id) == "number" and id % 1 == 0, "area ID " .. tostring(id))
+end
+assert(areaCount >= 500, "areas: " .. areaCount)
+
 local byName = {}
 for _, dungeon in ipairs(Data.dungeons) do
   local name = dungeon[1]
@@ -56,6 +64,8 @@ local function Range(entry) return (entry.min or entry[2]) .. "-" .. (entry.max 
 eq(Range(Data.zones[1420]), "5-12", "Tirisfal Glades")
 eq(Range(Data.zones[1413]), "10-25", "The Barrens")
 eq(Range(Data.zones[2482]), "55-60", "Mount Hyjal, from the Group Finder")
+eq(Data.areas[159], 5, "level of Brill")
+eq(Data.areas[154], nil, "Deathknell has no level in the client tables")
 eq(#Data.zones[1430], 0, "outliers of Deadwind Pass: its high areas are half of the zone")
 eq(#Data.zones[1444], 2, "outliers of Feralas")
 eq(Range(byName["Scarlet Monastery"]), "30-46", "Scarlet Monastery, all wings")

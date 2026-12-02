@@ -9,7 +9,8 @@ Tirisfal Glades 5-12, Ruins of Lordaeron 15-22, Scarlet Monastery 30-46
 ## What it does
 
 - **Continent map.** Hover a zone. The level range and the outliers show below the game's name of that zone.
-- **Zone map.** One line at the bottom of the map: the zone, its level range, and its outliers.
+- **Zone map.** The bottom of the map shows the zone, its level range, and its outliers. A long line breaks after a comma, so it stays clear of the corners of the map.
+- **Area in a zone.** On a zone map, hover a discovered area. Its level shows below the game's name of that area. For an area that you did not discover, the tooltip of [Uncharted](https://github.com/cody-dot-js/wow-forever-uncharted-addon) shows the level, if you have that add-on.
 - **Outliers.** A dungeon, a raid, or an area with levels that are all above or all below the range of the zone, such as Scarlet Monastery (30-46) in Tirisfal Glades (5-12), or Alcaz Island (61) in Dustwallow Marsh (36-43).
 - **Cities.** A city has no range. Its line shows its dungeon, such as Stormwind Stockade (24-32).
 - **Colour.** Each range has the colour of its difficulty for your level: red, orange, yellow, green, or grey, with the steps of the quest colours.
@@ -82,6 +83,7 @@ The zone of a dungeon comes from the client tables: a sub-area of a zone with th
 
 ## Limits
 
+- **An area has one level, not a range.** The client tables have one level for each sub-area. Some sub-areas, such as Deathknell, have none: they show no level.
 - **Shen'dralas has no line.** The client tables have no levels for it.
 - **Some dungeons and raids are not shown.** The client tables have no entrance for City of Dalaran, The Drowned City, The Hall of Thanes, Karazhan Crypts, Naxxramas, Nightmare Grove, Scarlet Enclave, and Storm Cliffs. `tools/build_data.py` prints this list.
 - **English names for outliers.** The zone name comes from the client. The names of dungeons and sub-areas come from the data.
@@ -93,13 +95,17 @@ The zone of a dungeon comes from the client tables: a sub-area of a zone with th
 | --- | --- |
 | `Bracket.toc` | The add-on manifest. |
 | `Core.lua` | The pure core: the colours, the outlier rule for dungeons, the text of the line. It does not touch the game API. |
-| `Bracket.lua` | The edges: reads the map and the cursor, owns the two lines of text. |
-| `Data.lua` | Generated. The range and the outlier sub-areas of each zone, and each dungeon and raid. |
+| `Bracket.lua` | The edges: reads the map and the cursor, owns the two lines of text, and sets the global `Bracket` for other add-ons. |
+| `Data.lua` | Generated. The range and the outlier sub-areas of each zone, the level of each sub-area, and each dungeon and raid. |
 | `tools/build_data.py` | Builds `Data.lua`. |
 | `tools/package.sh` | Builds and validates the release zip. |
 | `tests/` | The tests. Not part of the release zip. |
 
-The cost at run time is small. The frame is a child of the map, so the add-on does no work while the map is closed, and it registers no event after login. While the map is open, each frame does one table lookup on a zone map, and one more call to the game on a continent map. The text changes only when the zone changes.
+The cost at run time is small. The frame is a child of the map, so the add-on does no work while the map is closed, and it registers no event after login. While the map is open, a frame does no work if the map and the cursor are the same as in the last frame. After the cursor moves, the add-on makes one call to the game: for the sub-area on a zone map, for the zone on a continent map. The text changes only when the zone or the level of the sub-area changes.
+
+## For other add-ons
+
+`Bracket.AreaText(ids)` takes a list of `AreaTable` IDs of sub-areas. It returns their level or level range as text, with the colour for the level of the player, or `nil` if no ID has a level.
 
 ## Tests
 
@@ -113,11 +119,11 @@ This needs [LuaJIT](https://luajit.org/) or Lua 5.1. There are three test files:
 | --- | --- |
 | `tests/core_test.lua` | The pure functions give correct results, with each step of the colours and of the outlier rule. |
 | `tests/data_test.lua` | `Data.lua` has a valid shape, and known values are correct: Tirisfal Glades is 5-12, Scarlet Monastery is 30-46, Mount Hyjal is 55-60. |
-| `tests/addon_test.lua` | The full add-on runs with the real data on a fake game API (`tests/fake_game.lua`). It checks the lines that a player sees on zone, city, and continent maps. |
+| `tests/addon_test.lua` | The full add-on runs with the real data on a fake game API (`tests/fake_game.lua`). It checks the lines that a player sees on zone, city, and continent maps, and the level of the sub-area at the cursor. |
 
 The fake game API uses strict globals: a read or a write of an undefined global is an error. An unknown frame method is an error too.
 
-The tests cannot prove that the real game draws the lines, that the hover line is below the game's zone name, or that the game puts each dungeon in the correct zone. A check in the game is still necessary.
+The tests cannot prove that the real game draws the lines, that the hover line is below the game's zone name, that the game reports the sub-area at the cursor, or that the game puts each dungeon in the correct zone. A check in the game is still necessary.
 
 CI runs the tests and builds the release zip for each push.
 
