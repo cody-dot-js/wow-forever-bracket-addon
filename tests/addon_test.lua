@@ -184,6 +184,12 @@ Case("results from the game with a wrong shape give no line and no error", funct
   eq(Fake.Hover(), "", "hover line on a continent map")
 end, function() Fake.badInfo = true end)
 
+Case("an error of the game in the zone lookup gives no line and no error", function()
+  Fake.Open(EASTERN_KINGDOMS)
+  Fake.Cursor(0.45, 0.20)
+  eq(Fake.Hover(), "", "hover line on a continent map")
+end, function() Fake.hitError = true end)
+
 Case("a map with no ID gives no line and no error", function()
   Fake.Open(nil)
   eq(Fake.Zone() .. Fake.Hover(), "", "lines")

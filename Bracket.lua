@@ -26,11 +26,11 @@ local seenMap, seenX, seenY = false, nil, nil
 -- clear of the texts and buttons in the corners of the map.
 local ZONE_LINE_WIDTH = 42
 
---- The zone at a position on a map, as the game sees it, or nil. A result
---- from the game with a wrong shape is ignored.
+--- The zone at a position on a map, as the game sees it, or nil. An error
+--- of the game, or a result with a wrong shape, is ignored.
 local function ZoneAt(map, x, y)
-  local info = C_Map.GetMapInfoAtPosition(map, x, y)
-  return type(info) == "table" and type(info.mapID) == "number" and info.mapID or nil
+  local ok, info = pcall(C_Map.GetMapInfoAtPosition, map, x, y)
+  return ok and type(info) == "table" and type(info.mapID) == "number" and info.mapID or nil
 end
 
 --- The level of the discovered sub-area at a position on a zone map, or nil.

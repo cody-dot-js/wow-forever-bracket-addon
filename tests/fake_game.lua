@@ -57,6 +57,7 @@ function Fake.Install(noAreaName)
   Fake.names = {}        -- map ID -> name
   Fake.regions = {}      -- { map, x0, y0, x1, y1, id }: the zone at a map position
   Fake.badInfo = false   -- the game gives results with a wrong shape
+  Fake.hitError = false  -- C_Map.GetMapInfoAtPosition gives an error
   Fake.areas = {}        -- { map, x0, y0, x1, y1, ids }: the discovered sub-areas at a map position
   Fake.areaTests = 0     -- calls of C_MapExplorationInfo.GetExploredAreaIDsAtPosition
 
@@ -101,6 +102,7 @@ function Fake.Install(noAreaName)
       GetMapInfoAtPosition = function(map, x, y)
         Fake.hitTests = Fake.hitTests + 1
         if Fake.badInfo then return { mapID = "?" } end
+        if Fake.hitError then error("the game refuses the position") end
         for _, r in ipairs(Fake.regions) do
           if r[1] == map and x >= r[2] and y >= r[3] and x <= r[4] and y <= r[5] then
             return { mapID = r[6], name = Fake.names[r[6]] }
